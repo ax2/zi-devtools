@@ -3679,16 +3679,21 @@
     {
       "id": "obsidian-vault",
       "name": "Obsidian / Markdown 库",
-      "status": "planned",
+      "status": "in-progress",
       "category": "知识与检索",
       "priority": "P2",
-      "scope": "用户选择 vault 后只读检索、双链解析、显式写回预览与冲突处理",
-      "tool_version": "0.0.0",
+      "scope": "Studio WASI 候选可预览一份确认共享的本机 Markdown 双链、标题或块锚点、别名与嵌入引用。完整 Vault 目录检索、链接解析、显式写回预览和冲突处理继续开发。",
+      "tool_version": "0.1.0",
       "version_history": [
         {
           "version": "0.0.0",
           "date": "2026-10-05",
           "changes": "登记需求与验收范围，尚未实现。"
+        },
+        {
+          "version": "0.1.0",
+          "date": "2026-12-02",
+          "changes": "增加只读 Markdown 双链预览 WASI 候选。独立版和 Studio 安装分别验收。"
         }
       ]
     },

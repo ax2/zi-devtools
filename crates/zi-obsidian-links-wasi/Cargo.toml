@@ -1,0 +1,16 @@
+[package]
+name = "zi-obsidian-links-wasi"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.88"
+
+[dependencies]
+memchr = "2"
+pulldown-cmark = { version = "0.12.2", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+zi-resource-input-wasi = { path = "../zi-resource-input-wasi" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+sha2 = "0.10"

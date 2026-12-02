@@ -4131,8 +4131,8 @@
     {
       "sourceToolId": "obsidian-vault",
       "title": "Obsidian / Markdown 库",
-      "sourceVersion": "0.0.0",
-      "sourceStatus": "planned",
+      "sourceVersion": "0.1.0",
+      "sourceStatus": "in-progress",
       "migration": "standalone_incomplete",
       "pluginStatus": "not_delivered",
       "candidateCapabilities": [],
@@ -4140,9 +4140,9 @@
       "operationScopes": [
         {
           "scopeKind": "declared_standalone_scope",
-          "scope": "用户选择 vault 后只读检索、双链解析、显式写回预览与冲突处理",
-          "sourceStatus": "planned",
-          "sourceVersion": "0.0.0",
+          "scope": "Studio WASI 候选可预览一份确认共享的本机 Markdown 双链、标题或块锚点、别名与嵌入引用。完整 Vault 目录检索、链接解析、显式写回预览和冲突处理继续开发。",
+          "sourceStatus": "in-progress",
+          "sourceVersion": "0.1.0",
           "pluginStatus": "not_delivered",
           "blockingReason": "独立版整体尚未完成；已有开发子集不等于该功能的插件交付。"
         }

@@ -6613,6 +6613,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "zi-obsidian-links-wasi"
+version = "0.1.0"
+dependencies = [
+ "memchr",
+ "pulldown-cmark",
+ "serde",
+ "serde_json",
+ "sha2",
+ "zi-resource-input-wasi",
+]
+
+[[package]]
 name = "zi-pdf-text-core"
 version = "0.1.0"
 dependencies = [
