@@ -6614,7 +6614,7 @@ dependencies = [
 
 [[package]]
 name = "zi-obsidian-links-wasi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "memchr",
  "pulldown-cmark",

@@ -11,7 +11,7 @@ from package_duplicate_files_plugin import candidate_arguments
 from verify_obsidian_links_plugin import CAPABILITY, CONTRACT, MAX_RESULT, PLUGIN, PROFILE, compact, digest, fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 SOURCE = "obsidian-vault"
 TITLE = "预览 Obsidian 文件双链"
 SCOPE = "确认一份最多 32 KiB 的本机 Markdown，查看双链、锚点、别名和嵌入引用的文本清单。"

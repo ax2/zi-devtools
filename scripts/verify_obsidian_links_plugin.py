@@ -33,6 +33,20 @@ def fixtures():
         "第 1 行 · 链接 · ../../folder/document", "第 1 行 · 嵌入 · https://example.invalid/file", "第 1 行 · 链接 · C:\\test.md | 仅文本",
     ))
     yield "table-alias", "[[名称\\|表格别名]]".encode(), view(("第 1 行 · 链接 · 名称 | 表格别名",))
+    yield "ignore-normal-link-destination-and-title", (
+        b'[web](https://example.invalid/[[url-false]] "[[title-false]]") [[real]]'
+    ), view(("第 1 行 · 链接 · real",))
+    yield "ignore-reference-definition-and-retain-wiki-label", (
+        b"[site]: https://example.invalid/[[definition-false]]\n"
+        b"[site]: https://example.invalid/[[duplicate-definition-false]]%%\n\n[site] [[site]]"
+    ), view(("第 4 行 · 链接 · site",))
+    yield "ignore-standard-image-and-retain-wiki-embed", (
+        b'![image](https://example.invalid/[[image-false]]) ![[real-asset]]'
+    ), view(("第 1 行 · 嵌入 · real-asset",))
+    yield "retain-closing-brackets-in-ordinary-link-label", (
+        b'[outer [label]](https://example.invalid/[[nested-false]]) [[real]]'
+    ), view(("第 1 行 · 链接 · real",))
+    yield "ignore-standard-autolink", b'<https://example.invalid/[[autolink-false]]> [[real]]', view(("第 1 行 · 链接 · real",))
     yield "empty-file", b"", view()
     yield "ignore-malformed-empty-blocks", b"[ ] [[ ]] [[#]] [[unclosed \n [[# ]]", view()
     yield "reject-late-invalid-utf8", b"[[x]] " * 25 + b"\xff", "INVALID_UTF8"

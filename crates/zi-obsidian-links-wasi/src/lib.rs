@@ -46,7 +46,7 @@ pub fn inventory(bytes: &[u8]) -> Result<Inventory<'_>, Error> {
     }
     // Shield Obsidian brackets from CommonMark's link parser while retaining byte offsets.
     // The original text is used to interpret every destination, anchor and alias.
-    let markdown = text.replace("[[", "xx").replace("]]", "xx");
+    let markdown = structural_markdown(text);
     let markup = markdown.bytes().filter(|byte| {
         matches!(
             byte,
@@ -56,16 +56,25 @@ pub fn inventory(bytes: &[u8]) -> Result<Inventory<'_>, Error> {
     if markup.take(MAX_MARKDOWN_MARKS + 1).count() > MAX_MARKDOWN_MARKS {
         return Err(Error::MarkdownComplexity);
     }
-    let mut ignored = Parser::new_ext(&markdown, Options::ENABLE_YAML_STYLE_METADATA_BLOCKS)
-        .into_offset_iter()
-        .filter_map(|(event, range)| match event {
+    let parser = Parser::new_ext(&markdown, Options::ENABLE_YAML_STYLE_METADATA_BLOCKS);
+    let mut ranges = Vec::new();
+    let mut visible = Vec::new();
+    for (event, range) in parser.into_offset_iter() {
+        match event {
+            Event::Text(_) => visible.push(range),
             Event::Code(_)
             | Event::Html(_)
             | Event::InlineHtml(_)
-            | Event::Start(Tag::CodeBlock(_) | Tag::MetadataBlock(_)) => Some(range),
-            _ => None,
-        })
-        .peekable();
+            | Event::Start(
+                Tag::CodeBlock(_) | Tag::MetadataBlock(_) | Tag::Link { .. } | Tag::Image { .. },
+            ) => ranges.push(range),
+            _ => {}
+        }
+    }
+    ranges.sort_unstable_by_key(|range| range.start);
+    visible.sort_unstable_by_key(|range| range.start);
+    let mut ignored = ranges.into_iter().peekable();
+    let mut visible = visible.into_iter().peekable();
     let mut result = Inventory::default();
     let mut index = 0;
     let mut last_match = 0;
@@ -79,15 +88,23 @@ pub fn inventory(bytes: &[u8]) -> Result<Inventory<'_>, Error> {
             continue;
         }
         let next = &bytes[index..index + 2];
-        if next == b"%%" && !escaped(bytes, index) {
+        if !matches!(next, b"[[" | b"%%") || escaped(bytes, index) {
+            index += 1;
+            continue;
+        }
+        // Reference definitions and link destinations emit no visible Markdown text.
+        while visible.peek().is_some_and(|range| range.end <= index) {
+            visible.next();
+        }
+        if !visible.peek().is_some_and(|range| range.contains(&index)) {
+            index += 1;
+            continue;
+        }
+        if next == b"%%" {
             let Some(end) = memmem::find(&bytes[index + 2..], b"%%") else {
                 break;
             };
             index += end + 4;
-            continue;
-        }
-        if next != b"[[" || escaped(bytes, index) {
-            index += 1;
             continue;
         }
         let body_start = index + 2;
@@ -139,6 +156,27 @@ fn link_body(tail: &[u8]) -> Option<usize> {
         .iter()
         .position(|byte| matches!(byte, b'[' | b']' | b'\r' | b'\n'))?;
     tail[end..].starts_with(b"]]").then_some(end)
+}
+
+fn structural_markdown(text: &str) -> String {
+    let original = text.as_bytes();
+    let mut masked = original.to_vec();
+    let mut offset = 0;
+    let finder = memmem::Finder::new(b"[[");
+    while let Some(relative) = finder.find(&original[offset..]) {
+        let open = offset + relative;
+        let body_start = open + 2;
+        let end = original.len().min(body_start + MAX_LINK_BYTES + 2);
+        if let Some(body) = link_body(&original[body_start..end]) {
+            let close = body_start + body;
+            masked[open..body_start].fill(b'x');
+            masked[close..close + 2].fill(b'x');
+            offset = close + 2;
+        } else {
+            offset = open + 1;
+        }
+    }
+    String::from_utf8(masked).expect("only ASCII square brackets were replaced")
 }
 
 fn nonempty(text: &str) -> Option<&str> {
@@ -206,6 +244,23 @@ mod tests {
         let report = inventory(text.as_bytes()).unwrap();
         assert_eq!(report.links.len(), 1);
         assert_eq!((report.links[0].line, report.links[0].target), (12, "real"));
+    }
+
+    #[test]
+    fn ignores_standard_markdown_destinations_titles_and_reference_definitions() {
+        let text = concat!(
+            "[site]: https://example.invalid/[[reference-false]]\n\n",
+            "[site] [web](https://example.invalid/[[url-false]] \"[[title-false]]\")\n",
+            "![image](https://example.invalid/[[image-false]]) ![[real-asset]]\n",
+            "[outer [label]](https://example.invalid/[[nested-false]]) [[site]]\n",
+        );
+        let result = inventory(text.as_bytes()).unwrap();
+        assert_eq!(result.links.len(), 2);
+        assert_eq!(
+            (result.links[0].line, result.links[0].target),
+            (4, "real-asset")
+        );
+        assert_eq!((result.links[1].line, result.links[1].target), (5, "site"));
     }
 
     #[test]
