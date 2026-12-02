@@ -2862,8 +2862,8 @@
     {
       "sourceToolId": "file-search",
       "title": "文件内容检索",
-      "sourceVersion": "0.0.0",
-      "sourceStatus": "planned",
+      "sourceVersion": "0.1.0",
+      "sourceStatus": "in-progress",
       "migration": "standalone_incomplete",
       "pluginStatus": "not_delivered",
       "candidateCapabilities": [],
@@ -2871,9 +2871,9 @@
       "operationScopes": [
         {
           "scopeKind": "declared_standalone_scope",
-          "scope": "限定目录、类型过滤、取消、隐私目录排除",
-          "sourceStatus": "planned",
-          "sourceVersion": "0.0.0",
+          "scope": "Studio WASI 候选支持对明确确认的一至两份 UTF-8 文本快照做字面检索，合计最多 128 KiB，返回前 32 条行号和摘录。限定目录、类型过滤、取消、隐私目录排除及独立版入口继续开发。",
+          "sourceStatus": "in-progress",
+          "sourceVersion": "0.1.0",
           "pluginStatus": "not_delivered",
           "blockingReason": "独立版整体尚未完成；已有开发子集不等于该功能的插件交付。"
         }

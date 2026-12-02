@@ -2671,16 +2671,21 @@
     {
       "id": "file-search",
       "name": "文件内容检索",
-      "status": "planned",
+      "status": "in-progress",
       "category": "扩展工具",
       "priority": "P3",
-      "scope": "限定目录、类型过滤、取消、隐私目录排除",
-      "tool_version": "0.0.0",
+      "scope": "Studio WASI 候选支持对明确确认的一至两份 UTF-8 文本快照做字面检索，合计最多 128 KiB，返回前 32 条行号和摘录。限定目录、类型过滤、取消、隐私目录排除及独立版入口继续开发。",
+      "tool_version": "0.1.0",
       "version_history": [
         {
           "version": "0.0.0",
           "date": "2026-10-05",
           "changes": "登记需求与验收范围，尚未实现。"
+        },
+        {
+          "version": "0.1.0",
+          "date": "2026-12-02",
+          "changes": "完成有界字面检索核心及 Studio 只读 WASI 候选，实际 Windows Worker 与本机适配器结果一致。独立版工具和 Studio 本机安装尚待验收。"
         }
       ]
     },
