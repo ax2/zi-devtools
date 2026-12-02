@@ -2925,8 +2925,8 @@
     {
       "sourceToolId": "openapi",
       "title": "OpenAPI 请求生成",
-      "sourceVersion": "0.0.0",
-      "sourceStatus": "planned",
+      "sourceVersion": "0.1.0",
+      "sourceStatus": "in-progress",
       "migration": "standalone_incomplete",
       "pluginStatus": "not_delivered",
       "candidateCapabilities": [],
@@ -2934,9 +2934,9 @@
       "operationScopes": [
         {
           "scopeKind": "declared_standalone_scope",
-          "scope": "本地规范校验、生成请求草稿与敏感字段标记",
-          "sourceStatus": "planned",
-          "sourceVersion": "0.0.0",
+          "scope": "Studio WASI 候选可从用户确认的一份 OpenAPI 3.0/3.1 JSON 预览单个请求草稿及敏感字段提示。完整本地规范校验、独立版入口和交互编辑继续开发。",
+          "sourceStatus": "in-progress",
+          "sourceVersion": "0.1.0",
           "pluginStatus": "not_delivered",
           "blockingReason": "独立版整体尚未完成；已有开发子集不等于该功能的插件交付。"
         }

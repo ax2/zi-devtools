@@ -6613,6 +6613,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "zi-openapi-draft-wasi"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "zi-resource-input-wasi",
+ "zi-text-core",
+]
+
+[[package]]
 name = "zi-pdf-text-core"
 version = "0.1.0"
 dependencies = [
