@@ -9,14 +9,15 @@ import subprocess
 from package_disk_inspector_plugin import dump, integer, obj, string
 from package_duplicate_files_plugin import candidate_arguments
 from verify_pdf_text_plugin import (
-    CAPABILITY, MAX_BYTES, MAX_PAGES, MAX_RESULT, MAX_TEXT, MIME, PLUGIN, PROFILE, compact, digest, fixtures,
+    CAPABILITY, MAX_BYTES, MAX_PAGES, MAX_RESULT, MAX_TEXT, MIME, OUTPUT, PLUGIN, PROFILE,
+    compact, digest, fixtures, text_output,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = "pdf-text"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 TITLE = "提取 PDF 单页文本"
-SCOPE = "本机读取明确提供的 PDF，按页码提取一页嵌入文本。文件限 128 KiB、32 页，预览限 6 KiB。"
+SCOPE = "本机读取明确提供的 PDF，按页码提取一页嵌入文本。可确认另存 6 KiB 内的完整页文本。"
 STATUS = {"type":"string","enum":["blank","text","image-without-text","no-extractable-text"]}
 
 
@@ -31,10 +32,11 @@ def manifest():
         version=VERSION,publisher="zicode",license="MIT",
         engines={"zicode":">=0.7.2 <1.0.0","pluginApi":"^1.0.0"},
         requiredProfiles={"resource.input.types.v1":"=1.0.0-preview.1",
+                          "resource.output.types.v1":"=1.0.0-preview.1",
                           "output.schema.v1":"=1.0.0-rc.1",
                           "tool.directory.v1":"=1.0.0-preview.1"},
         activationEvents=["onCapability:"+CAPABILITY],
-        runtime={"wasi":"runtime/tools.wasm","resourceInputProfile":PROFILE},
+        runtime={"wasi":"runtime/tools.wasm","resourceInputProfile":PROFILE,"resourceOutputProfile":OUTPUT},
         contributes=dict(activities=[],views=[],commands=[],piTools=[],capabilities=[dict(
             id=CAPABILITY,title=TITLE,description=SCOPE,resourceInputMimeTypes=[MIME],
             inputSchema=obj(page=dict(integer(MAX_PAGES),minimum=1,default=1,title="页码 / Page number")),
@@ -55,12 +57,16 @@ def main():
     module=args.module.read_bytes()
     proof=json.loads(args.evidence.read_text(encoding="utf-8"))
     vectors=list(fixtures())
-    expected=[(name,digest(data),inputs,mime,not isinstance(value,str))
-              for name,data,inputs,mime,value in vectors]
-    actual=[(row["case"],row["inputSha256"],row["input"],row["mime"],row["ok"])
-            for row in proof["cases"]]
+    expected=[]
+    for name,data,inputs,mime,value in vectors:
+        exported=text_output(value)
+        expected.append((name,digest(data),inputs,mime,not isinstance(value,str),
+                         digest(exported) if exported is not None else None,len(exported or b"")))
+    actual=[(row["case"],row["inputSha256"],row["input"],row["mime"],row["ok"],
+             row["outputSha256"],row["outputBytes"]) for row in proof["cases"]]
     if (not 0 < len(module) <= 2*1024*1024 or proof["wasmSha256"]!=digest(module)
-            or proof["workerProfile"]!=PROFILE or proof["passed"]!=len(vectors) or actual!=expected):
+            or proof["workerProfile"]!=PROFILE or proof["outputProfile"]!=OUTPUT
+            or proof["passed"]!=len(vectors) or actual!=expected):
         parser.error("module or fixed conformance vectors differ")
 
     def git(*args):
@@ -78,10 +84,7 @@ def main():
                                       packageVersion=VERSION,deliveryStatus="unsigned_provider_candidate_not_host_accepted",
                                       tools=[dict(sourceToolId=SOURCE,capabilityId=CAPABILITY,title=TITLE,status="candidate",
                                                   inputProfile=PROFILE,scope=SCOPE)]))
-    dump(package/"fixtures.json",dict(generator="scripts/verify_pdf_text_plugin.py",cases=[
-        dict(id=name,inputSha256=digest(data),inputBytes=len(data),input=inputs,mime=mime,ok=not isinstance(value,str))
-        for name,data,inputs,mime,value in vectors
-    ]))
+    dump(package/"fixtures.json",dict(generator="scripts/verify_pdf_text_plugin.py",cases=proof["cases"]))
     dump(package/"provenance.json",dict(sourceRevision=git("rev-parse","HEAD"),dirty=False,signature="unsigned",
                                          builtAt=datetime.now(timezone.utc).isoformat(),wasmTarget="wasm32-wasip1",
                                          wasmProfile="plugin",moduleSha256=digest(module),workerVerification=proof))
