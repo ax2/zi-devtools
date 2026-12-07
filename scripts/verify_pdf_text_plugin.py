@@ -12,6 +12,7 @@ import zlib
 PLUGIN = "com.zicode.devtools.pdf-text"
 CAPABILITY = "devtools.pdf-text.page"
 PROFILE = "resource.wasi.input.draft2"
+OUTPUT = "resource.wasi.output.draft1"
 MAX_BYTES = 128 * 1024
 MAX_PAGES = 32
 MAX_TEXT = 6 * 1024
@@ -76,6 +77,12 @@ def report(source, page, count, status, content="", truncated=False):
                 content=content, truncated=truncated)
 
 
+def text_output(result):
+    if isinstance(result, dict) and result["status"] == "text" and not result["truncated"]:
+        return result["content"].encode("utf-8")
+    return None
+
+
 def fixtures():
     plain = pdf(["First page only", "Second page fixture"])
     yield "selected-second-page", plain, {"page":2}, MIME, report(plain, 2, 2, "text", "Second page fixture\n")
@@ -90,6 +97,11 @@ def fixtures():
     text = "A" * (MAX_TEXT + 80)
     long = pdf([text])
     yield "text-preview-bound", long, {"page":1}, MIME, report(long, 1, 1, "text", text[:MAX_TEXT], True)
+    full = "A" * (MAX_TEXT - 1)
+    exact = pdf([full], compressed=True)
+    yield "exact-text-output-bound", exact, {"page":1}, MIME, report(exact, 1, 1, "text", full + "\n")
+    unicode_page = pdf([b"BT /F1 12 Tf 20 140 Td (caf\\351) Tj ET"])
+    yield "utf8-output", unicode_page, {"page":1}, MIME, report(unicode_page, 1, 1, "text", "café\n")
     padding = MAX_BYTES - len(plain) - 2
     for _ in range(6):
         boundary = pdf(["First page only", "Second page fixture"], comment_pad=padding)
@@ -113,7 +125,8 @@ def fixtures():
 def envelopes(module, payload, inputs, mime):
     resource = dict(resourceId="12121212-1212-4212-8212-121212121212", byteLength=len(payload),
                     mimeType=mime, contentVersion=digest(payload))
-    common = dict(pluginId=PLUGIN, capabilityId=CAPABILITY, sceneId="programming", input=inputs)
+    common = dict(pluginId=PLUGIN, capabilityId=CAPABILITY, sceneId="programming",
+                  input=inputs, resourceOutputProfile=OUTPUT)
     direct = compact(dict(**common, commandId=None, resourceInputProfile=PROFILE,
                           resources=[dict(index=0, **resource)]))
     header = compact(dict(profile=PROFILE, request=dict(workerKind="wasi", workerPath="", **common),
@@ -126,7 +139,13 @@ def invoke(command, request):
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if result.returncode:
         raise RuntimeError(f"exit={result.returncode}, {result.stdout[:1200]!r}, {result.stderr[-1500:]!r}")
-    return json.loads(result.stdout)
+    return result.stdout
+
+
+def read_worker(frame):
+    assert frame.startswith(b"ZIWO\0\0\0\x01"), frame[:400]
+    end = 12 + struct.unpack_from("<I", frame, 8)[0]
+    return json.loads(frame[12:end]), frame[end:]
 
 
 def main():
@@ -136,30 +155,42 @@ def main():
     args = parser.parse_args()
     module = args.module.read_bytes()
     results = []
-    with TemporaryDirectory() as temp:
+    with TemporaryDirectory(dir=args.evidence.parent.resolve()) as temp:
         file = Path(temp) / "owned-fixture.pdf"
         for case, payload, inputs, mime, expected in fixtures():
             file.write_bytes(payload)
+            destination = Path(temp) / f"{case}.txt"
             native, wire = envelopes(module, payload, inputs, mime)
-            direct = invoke([args.native, file], native)
+            direct = json.loads(invoke([args.native, file, destination], native))
             try:
-                worker = invoke([args.worker, "--zicode-plugin-worker"], wire)
+                worker, exported = read_worker(invoke([args.worker, "--zicode-plugin-worker"], wire))
             except RuntimeError as error:
                 raise RuntimeError(f"{case}: {error}") from error
-            assert worker["ok"], (case, worker)
+            assert worker["schemaVersion"] == 1 and worker["profile"] == OUTPUT, (case, worker)
             output = worker["result"]
             assert output == direct, (case, "native/WASI mismatch")
             if isinstance(expected, str):
                 assert not output["ok"] and output["error"]["code"] == expected, (case, output)
             else:
                 assert output == expected, (case, output)
+            expected_text = text_output(expected)
+            resources = worker["resources"]
+            if expected_text is None:
+                assert not resources and not exported and not destination.exists(), case
+            else:
+                assert resources == [dict(index=0, mimeType="text/plain", byteLength=len(expected_text),
+                                          contentVersion=digest(expected_text))], (case, resources)
+                assert exported == destination.read_bytes() == expected_text, case
+            assert file.read_bytes() == payload, case
             serialized = compact(output)
             assert len(serialized) <= MAX_RESULT
             results.append(dict(case=case, inputSha256=digest(payload), inputBytes=len(payload),
-                                input=inputs, mime=mime, ok=output["ok"], resultSha256=digest(serialized)))
+                                input=inputs, mime=mime, ok=output["ok"], resultSha256=digest(serialized),
+                                outputSha256=digest(exported) if resources else None,
+                                outputBytes=len(exported)))
             print(case, "passed", flush=True)
     receipt = dict(passed=len(results), wasmSha256=digest(module), workerSha256=digest(args.worker.read_bytes()),
-                   workerProfile=PROFILE, cases=results)
+                   workerProfile=PROFILE, outputProfile=OUTPUT, cases=results)
     args.evidence.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 
 

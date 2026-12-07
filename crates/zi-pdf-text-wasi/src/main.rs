@@ -3,10 +3,11 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::io::Read;
-use zi_pdf_text_core::{MAX_PDF_BYTES, preview};
+use zi_pdf_text_core::{MAX_PDF_BYTES, PageStatus, preview};
 
 const PLUGIN: &str = "com.zicode.devtools.pdf-text";
 const CAPABILITY: &str = "devtools.pdf-text.page";
+const OUTPUT_PROFILE: &str = "resource.wasi.output.draft1";
 type Error = &'static str;
 
 #[derive(Deserialize)]
@@ -52,7 +53,7 @@ fn execute() -> Result<Value, Error> {
         || request.capability_id != CAPABILITY
         || !request.command_id.is_null()
         || request.resource_input_profile != "resource.wasi.input.draft2"
-        || request.resource_output_profile.is_some()
+        || request.resource_output_profile.as_deref() != Some(OUTPUT_PROFILE)
     {
         return Err("INVALID_REQUEST");
     }
@@ -77,8 +78,11 @@ fn execute() -> Result<Value, Error> {
         return Err("INPUT_TOO_LARGE");
     }
     let file = read(file.byte_length)?;
-    let mut result =
-        serde_json::to_value(preview(&file, request.input.page)?).map_err(|_| "RESULT_FAILED")?;
+    let page = preview(&file, request.input.page)?;
+    let mut result = serde_json::to_value(&page).map_err(|_| "RESULT_FAILED")?;
+    if matches!(page.status, PageStatus::Text) && !page.truncated {
+        publish(page.content.as_bytes())?;
+    }
     result["ok"] = json!(true);
     Ok(result)
 }
@@ -103,6 +107,41 @@ fn read(length: usize) -> Result<Vec<u8>, Error> {
     Ok(bytes)
 }
 
+#[cfg(target_arch = "wasm32")]
+fn publish(bytes: &[u8]) -> Result<(), Error> {
+    const TEXT_MIME: i32 = 4;
+    #[link(wasm_import_module = "zicode_resource_output_draft1")]
+    unsafe extern "C" {
+        #[link_name = "create"]
+        fn output_create(mime: i32, length: i64) -> i32;
+        #[link_name = "write"]
+        fn output_write(slot: i32, pointer: *const u8, length: usize) -> i32;
+        #[link_name = "finish"]
+        fn output_finish(slot: i32) -> i32;
+    }
+    let slot = unsafe { output_create(TEXT_MIME, bytes.len() as i64) };
+    if slot < 0
+        || unsafe { output_write(slot, bytes.as_ptr(), bytes.len()) } != bytes.len() as i32
+        || unsafe { output_finish(slot) } != 0
+    {
+        return Err("OUTPUT_WRITE_FAILED");
+    }
+    Ok(())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn publish(bytes: &[u8]) -> Result<(), Error> {
+    use std::io::Write;
+
+    let path = std::env::args_os().nth(2).ok_or("OUTPUT_WRITE_FAILED")?;
+    std::fs::File::options()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .and_then(|mut file| file.write_all(bytes))
+        .map_err(|_| "OUTPUT_WRITE_FAILED")
+}
+
 fn main() {
     let output = execute().unwrap_or_else(|code| {
         let message = match code {
@@ -114,6 +153,9 @@ fn main() {
             "PAGE_LIMIT" => "PDF contains more than 32 pages. PDF 超过 32 页。",
             "PAGE_NOT_FOUND" => "Choose a page present in the PDF. 请选择 PDF 中存在的页码。",
             "UNSUPPORTED_MIME" => "Choose a local PDF file. 请选择本机 PDF 文件。",
+            "OUTPUT_WRITE_FAILED" => {
+                "PDF page text could not be prepared for saving. 无法准备另存 PDF 页文本。"
+            }
             _ => "PDF text preview could not be produced. 无法预览 PDF 文本。",
         };
         json!({"ok":false,"error":{"code":code,"message":message}})
