@@ -1427,6 +1427,27 @@ embedding_files_row["operationScopes"].append(dict(
     blockingReason="已有向量的本机比较。模型生成、服务连接、模型列表和原生剪贴板历史仍保留单独范围。",
 ))
 
+task_history_row = next(row for row in rows if row["sourceToolId"] == "task-center")
+task_history_capability = "devtools.task-history.inspect"
+task_history_row.update(
+    pluginStatus="candidate", candidateCapabilities=[task_history_capability], scopeComplete=False,
+    packageId="com.zicode.devtools.task-history", packageVersion="0.1.0",
+    candidateDirectory="release/plugin-candidates/task-history-0.1.0-candidate-01",
+    verificationReceipt="release/plugin-candidates/task-history-0.1.0-candidate-01-verification.json",
+    reason="已确认的任务历史 SQLite v1 可以离线读取终态数量和耗时摘要。",
+)
+task_history_row["operationScopes"].append(dict(
+    operationId=task_history_capability, title="ZiDevTools 任务历史检查",
+    scopeKind="terminal_task_history_snapshot_summary", sourceVersion=task_history_row["sourceVersion"],
+    pluginStatus="candidate", packageId=task_history_row["packageId"], packageVersion=task_history_row["packageVersion"],
+    candidateDirectory=task_history_row["candidateDirectory"], verificationReceipt=task_history_row["verificationReceipt"],
+    inputProfile="resource.wasi.input.draft2", requiredPermissions=["resource.read"],
+    requiredProfiles={"resource.input.types.v1":"=1.0.0-preview.1","output.schema.v1":"=1.0.0-rc.1","tool.directory.v1":"=1.0.0-preview.1"},
+    limits=dict(fileBytes=131072, records=1000, resultBytes=2048),
+    scope="只读一份已确认 SQLite 静态副本，显示完成、失败、取消量与精确毫秒耗时，不返回个别记录。",
+    blockingReason="只读历史摘要。实时任务、进度、取消操作、明细和记录管理保留原范围。",
+))
+
 result = dict(contract="zicode.devtools-plugin/1.0.0-rc.1", sourceCatalogVersion=catalog["version"],
               acceptedCapabilities=0,
               categories=dict(compute_candidate="可迁移候选", overlap_integration="重叠能力整合（未确认，不推定已有Host能力）",
