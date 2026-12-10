@@ -6847,6 +6847,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "zi-table-merge-file-wasi"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "zi-resource-input-wasi",
+ "zi-table-core",
+]
+
+[[package]]
 name = "zi-table-merge-wasi"
 version = "0.1.0"
 dependencies = [
