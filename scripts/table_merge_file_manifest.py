@@ -13,7 +13,8 @@ RESULT_BYTES = 256 * 1024
 INPUT_MIME = ["application/octet-stream", "application/json", "text/plain", "text/csv",
               "text/tab-separated-values"]
 MODES = {"left": "左连接", "inner": "内连接", "append": "按行追加", "columns": "按行号拼列"}
-SCOPE = "分别确认左表和右表，选择各自格式并合并。结果可分别确认为新的 CSV 或列式 JSON。"
+SCOPE = ("分别确认左表和右表，选择各自格式并合并。每份输入文件最多 65,536 字节。"
+         "密集行或重复键展开可能先达到计算或结果上限。结果可分别确认为新的 CSV 或列式 JSON。")
 
 
 def object_schema(fields, required=None):

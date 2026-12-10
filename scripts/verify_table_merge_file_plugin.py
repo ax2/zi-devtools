@@ -15,7 +15,8 @@ CSV = "text/csv"
 JSON = "application/json"
 TSV = "text/tab-separated-values"
 WORKER_REJECTIONS = {"file-size-cap-plus-one":"resource_input_too_large",
-                     "must-confirm-two-snapshots":"resource_profile_unsupported"}
+                     "must-confirm-two-snapshots":"resource_profile_unsupported",
+                     "dense-rows-compute-budget":"WASI fuel exhausted"}
 
 
 def compact(data):
@@ -79,12 +80,32 @@ def fixtures():
     yield "too-many-expanded-result-bytes", "left", {"leftFormat":"csv","rightFormat":"csv"}, expanded, "TABLE_MERGE_FAILED"
 
 
+
+    for count in (2500, 5000):
+        small = "stable-label" if count == 2500 else "x"
+        left = [[f"l{i:04}", small] for i in range(count)]
+        right = [[f"l{i:04}" if count == 2500 else f"r{i:04}", str(i)] for i in range(count)]
+        ordered = [(CSV, csv_table(headings, table)) for table in (left, right)]
+        rows = [a + b for a, b in zip(left, right, strict=True)] if count == 2500 else [
+            a + [None, None] for a in left
+        ]
+        yield f"many-rows-{count}-both-files", "left", {"leftFormat":"csv","rightFormat":"csv"}, ordered, (
+            ["id","value","id_right1","value_right1"], rows
+        )
+    rows = [[f"l{i:04}", "x"] for i in range(7000)]
+    left = csv_table(headings, rows)
+    right = csv_table(headings, [(row[0], "z") for row in rows])
+    assert len(left) == len(right) == 56009
+    yield "dense-rows-compute-budget", "left", {"leftFormat":"csv","rightFormat":"csv"}, [
+        (CSV,left), (CSV,right)
+    ], "WASI fuel exhausted"
+
 def worker_frame(module, mode, options, sources):
     request = {"workerKind":"wasi", "workerPath":"", "pluginId":PLUGIN, "sceneId":"fixture",
                "capabilityId":PREFIX + mode, "commandId":None, "input":options,
                "resourceOutputProfile":OUTPUT, "executionProfile":PROFILE}
     resources = [
-        {"resourceId":f"fixture-{index}", "contentVersion":digest(blob), "mimeType":mime, "byteLength":len(blob)}
+        {"resourceId":f"aaaaaaaa-aaaa-4aaa-8aaa-{index:012d}", "contentVersion":digest(blob), "mimeType":mime, "byteLength":len(blob)}
         for index, (mime, blob) in enumerate(sources)
     ]
     header = compact({"profile":INPUT, "request":request, "resources":resources,
