@@ -187,6 +187,22 @@ for operation in merge_ids:
         blockingReason="独立版更大表格、应用到原始草稿及其余窗口流程由 Studio #28 跟踪。",
     ))
 
+for mode in ("left", "inner", "append", "columns"):
+    operation = "devtools.table-merge-file." + mode
+    merge_row["candidateCapabilities"].append(operation)
+    merge_row["operationScopes"].append(dict(
+        operationId=operation, scopeKind="confirmed_ordered_table_resources",
+        scope="独立确认左、右 UTF-8 表格，分别选择 CSV、TSV 或 JSON，再另存新的 CSV 或列式 JSON。",
+        sourceVersion=merge_row["sourceVersion"], pluginStatus="candidate",
+        packageId="com.zicode.devtools.table-merge-file", packageVersion="0.1.0",
+        hostProfile="resource.wasi.table-merge.v1@=1.0.0-preview.1",
+        candidateDirectory="release/plugin-candidates/table-merge-file-0.1.0-candidate-01",
+        verificationReceipt="release/plugin-candidates/table-merge-file-0.1.0-candidate-01-verification.json",
+        limits=dict(inputUtf8BytesPerTable=65536, outputBytesPerResource=262144),
+        runtimeVerification="fourteen_production_windows_worker_vectors",
+        blockingReason="已冻结未签名提供方候选；Studio #1226 继续验收正常入口、授权和另存。",
+    ))
+
 schema_row = next(row for row in rows if row["sourceToolId"] == "json-schema")
 schema_row.update(
     pluginStatus="candidate", candidateCapabilities=["devtools.json-schema.validate"], scopeComplete=False,
