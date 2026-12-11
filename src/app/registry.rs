@@ -967,17 +967,25 @@ mod tests {
             .iter()
             .find(|entry| entry.id == "sql-format")
             .unwrap();
-        assert_eq!(entry.version.as_deref(), Some("0.3.1"));
-        assert_eq!(entry.score("0.3.1"), Some(850));
+        let current_version = "0.3.3";
+        assert_eq!(entry.version.as_deref(), Some(current_version));
+        assert_eq!(entry.score(current_version), Some(850));
+        assert_eq!(entry.score("0.3.1"), Some(820));
         assert_eq!(entry.score("0.3.0"), Some(820));
         assert_eq!(entry.score("0.3"), Some(650));
         assert_eq!(entry.score("0.2.0"), Some(820));
         assert_eq!(entry.score("0.2"), Some(630));
         assert_eq!(entry.score("sqlformat"), Some(400));
-        assert_eq!(entry.match_hint("0.3.1"), "版本匹配");
+        assert_eq!(entry.match_hint(current_version), "版本匹配");
+        assert_eq!(entry.match_hint("0.3.1"), "历史版本匹配");
         assert_eq!(entry.match_hint("0.3.0"), "历史版本匹配");
         assert_eq!(entry.match_hint("0.2.0"), "历史版本匹配");
         assert_eq!(entry.match_hint("sqlformat"), "版本历史匹配");
+        assert!(
+            ranked(catalog().iter(), current_version, &Preferences::default())
+                .iter()
+                .any(|candidate| candidate.id == entry.id)
+        );
         assert!(
             ranked(catalog().iter(), "0.3.1", &Preferences::default())
                 .iter()

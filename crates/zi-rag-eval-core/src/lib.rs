@@ -53,24 +53,20 @@ pub(crate) fn validate_case_content(
 ) -> Result<()> {
     ensure!(
         valid_text(question, 1000, 4000),
-        "{}：问题为空、过长或含控制字符",
-        id
+        "{id}：问题为空、过长或含控制字符"
     );
     ensure!(
         valid_text(terms, 120, 512),
-        "{}：检索词为空、过长或含控制字符",
-        id
+        "{id}：检索词为空、过长或含控制字符"
     );
     ensure!(
         valid_text(source, 80, 320) && valid_text(relative, 512, 2048),
-        "{}：预期来源名称或相对路径无效",
-        id
+        "{id}：预期来源名称或相对路径无效"
     );
     if let Some(expected) = answer {
         ensure!(
             valid_text(expected, 200, 800),
-            "{}：预期答案片段为空、过长或含控制字符",
-            id
+            "{id}：预期答案片段为空、过长或含控制字符"
         );
     }
     Ok(())

@@ -99,10 +99,13 @@ fn handle(bytes: &[u8], wire_version: &str, observe: &mut impl FnMut(Phase)) -> 
     let Ok(mut request) = serde_json::from_slice::<Request<'_>>(bytes) else {
         return failure("INVALID_INPUT", "请求结构无效");
     };
-    observe(Phase::RequestParsed);
     // The desktop Worker provides the rc.1 handler envelope without a
     // contractVersion member. The proposal executable requires its explicit ID.
     let request_version = (wire_version != STUDIO_CONTRACT_VERSION).then_some(wire_version);
+    if request_version.is_some() && request.contract_version.is_none() {
+        return failure("INVALID_INPUT", "请求结构无效");
+    }
+    observe(Phase::RequestParsed);
     if request.contract_version.as_deref() != request_version
         || request.plugin_id != "com.zicode.devtools.compare"
         || request.scene_id.is_empty()
