@@ -542,22 +542,22 @@
       "expectedError": null
     },
     {
-      "id": "yaml-duplicate-last",
+      "id": "yaml-duplicate-rejected",
       "capabilityId": "devtools.inspect.yaml.to_json",
       "input": {
         "text": "x: 1\nx: 2\n"
       },
-      "expectedText": "{\n  \"x\": 2\n}",
-      "expectedError": null
+      "expectedText": null,
+      "expectedError": "INVALID_INPUT"
     },
     {
-      "id": "json-duplicate-last",
+      "id": "json-duplicate-rejected",
       "capabilityId": "devtools.inspect.yaml.from_json",
       "input": {
         "text": "{\"x\":1,\"x\":2}"
       },
-      "expectedText": "x: 2\n",
-      "expectedError": null
+      "expectedText": null,
+      "expectedError": "INVALID_INPUT"
     },
     {
       "id": "yaml-alias",
