@@ -87,11 +87,7 @@ impl Snapshot {
             meeting: s.meeting,
             stopwatch: millis(s.stopwatch.elapsed(now)),
             laps: s.stopwatch.laps.iter().map(|d| millis(*d)).collect(),
-            timers: s
-                .timers
-                .iter()
-                .map(|t| capture_timer(t, now))
-                .collect(),
+            timers: s.timers.iter().map(|t| capture_timer(t, now)).collect(),
             alarms: s
                 .alarms
                 .iter()

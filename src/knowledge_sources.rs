@@ -4,7 +4,6 @@ use anyhow::{Context, Result, bail, ensure};
 use eframe::egui;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use zi_knowledge_source_core::{Exclusions, format, parse_excludes};
 use std::{
     collections::{BTreeMap, HashSet},
     fs::{self, File, OpenOptions},
@@ -17,6 +16,7 @@ use std::{
     },
     time::UNIX_EPOCH,
 };
+use zi_knowledge_source_core::{Exclusions, format, parse_excludes};
 
 const MAX_SOURCES: usize = 32;
 const MAX_FILES: usize = 500;

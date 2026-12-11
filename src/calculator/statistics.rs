@@ -1,7 +1,6 @@
 //! Native binds to the shared arithmetic and retains its own workbench tests.
-#[cfg(any(test, feature = "ui-preview"))]
+#[cfg(feature = "ui-preview")]
 use super::Value;
-pub(super) use zi_matrix_core::statistics::{compare, evaluate};
 
 #[cfg(feature = "ui-preview")]
 impl super::State {
@@ -49,9 +48,9 @@ impl super::State {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::calculator::{Angle, evaluate as expression};
+    use crate::calculator::{Angle, Value, evaluate as expression};
     use std::{cmp::Ordering, collections::BTreeMap};
+    use zi_matrix_core::statistics::{compare, evaluate};
     fn eval(s: &str) -> Result<Value, String> {
         expression(s, &BTreeMap::new(), Angle::Radians)
     }

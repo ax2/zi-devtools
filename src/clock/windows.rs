@@ -1,8 +1,8 @@
 use super::*;
 use chrono::Datelike;
 
-pub(super) use zi_clock_snapshot_core::WindowTarget as Target;
 use zi_clock_snapshot_core::SavedSize;
+pub(super) use zi_clock_snapshot_core::WindowTarget as Target;
 
 fn saved_size(target: Target, size: egui::Vec2) -> SavedSize {
     SavedSize::new(target, size.x.round() as u16, size.y.round() as u16)
@@ -111,9 +111,7 @@ impl Windows {
             .iter()
             .position(|(recent_target, _)| *recent_target == target)
         {
-            if saved_size(target, self.recent_sizes[index].1)
-                == saved_size(target, size)
-            {
+            if saved_size(target, self.recent_sizes[index].1) == saved_size(target, size) {
                 return false;
             }
             self.recent_sizes.remove(index);

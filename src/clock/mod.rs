@@ -580,7 +580,7 @@ impl State {
                 self.audio.settings.quiet_start = 0;
                 self.audio.settings.quiet_end = 0;
                 self.audio.settings.volume = 23;
-                self.audio.settings.tone = audio::Tone::Soft;
+                self.audio.settings.tone = zi_clock_snapshot_core::Tone::Soft;
             }
             if index == 10 {
                 self.audio.error = "合成设备失败示例：声音播放失败，应用内提醒仍保留。".into();
